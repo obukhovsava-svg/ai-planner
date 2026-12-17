@@ -1,46 +1,26 @@
 import { isInTelegram } from '@/lib/telegram';
-import { ListChecks } from 'lucide-react';
 import type { TabId } from '@/types';
 import { useUIStore } from '@/store/useUIStore';
 import { haptic } from '@/lib/telegram';
-import { useToday } from '@/hooks/useToday';
+import assistantIcon from '@/assets/telegram-assistant.svg?raw';
 
-/** Calendar glyph that shows today's day number, like the iOS Calendar icon. */
-function CalendarDayIcon({ active }: { active: boolean }) {
-  const day = Number(useToday().slice(8));
-  const w = active ? 2 : 1.8;
-  return (
-    <svg viewBox="0 0 24 24" className="size-[26px]" aria-hidden>
-      <rect x="3" y="4.5" width="18" height="16.5" rx="4" fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.16 : 0} stroke="currentColor" strokeWidth={w} />
-      <path d="M8 3v3M16 3v3" stroke="currentColor" strokeWidth={w} strokeLinecap="round" />
-      <text x="12" y="17.6" textAnchor="middle" fontSize="9" fontWeight="700" fill="currentColor" fontFamily="inherit">
-        {day}
-      </text>
+function TabIcon({ id }: { id: TabId }) {
+  if (id === 'assistant') return <span aria-hidden className="size-[26px] [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: assistantIcon }} />;
+  if (id === 'calendar') return (
+    <svg aria-hidden className="size-[26px]" viewBox="0 0 24 24" fill="none">
+      <rect x="2.5" y="3" width="19" height="18" rx="3" stroke="currentColor" strokeWidth="2.6" />
+      <path d="M3 7h18" stroke="currentColor" strokeWidth="3" />
+      {[11, 14.5, 18].flatMap(y => [6.5, 10.2, 13.9, 17.6].map(x =>
+        <rect key={x + ':' + y} x={x - 0.8} y={y - 0.8} width="1.6" height="1.6" rx=".35" fill="currentColor" />
+      ))}
     </svg>
   );
-}
-
-/** Four-point sparkle; filled with the AI gradient when active. */
-function SparkleIcon({ active }: { active: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" className="size-[26px]" aria-hidden>
-      <defs>
-        <linearGradient id="ai-tab" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--ai-1)" />
-          <stop offset="0.5" stopColor="var(--ai-2)" />
-          <stop offset="1" stopColor="var(--ai-3)" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M12 2.5c.5 4.6 2.9 7 9.5 9.5-6.6 2.5-9 4.9-9.5 9.5-.5-4.6-2.9-7-9.5-9.5 6.6-2.5 9-4.9 9.5-9.5Z"
-        fill={active ? 'url(#ai-tab)' : 'none'}
-        stroke={active ? 'none' : 'currentColor'}
-        strokeWidth={1.8}
-        strokeLinejoin="round"
-      />
-      <circle cx="19" cy="5" r="1.6" fill={active ? 'var(--ai-3)' : 'currentColor'} />
-    </svg>
-  );
+  return <svg aria-hidden className="size-[26px]" viewBox="0 0 24 24" fill="none">
+    <circle cx="5" cy="6" r="4" fill="currentColor" />
+    <path d="m3.3 6 1.2 1.3L6.9 4.5" stroke="var(--tabbar)" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="5" cy="17" r="3" stroke="currentColor" strokeWidth="2" />
+    <path d="M12 6h10M12 17h10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+  </svg>;
 }
 
 const TABS: { id: TabId; label: string }[] = [
@@ -87,9 +67,7 @@ export function TabBar() {
                     active ? 'text-blue' : 'text-fg/80'
                   }`}
                 >
-                  {id === 'calendar' && <CalendarDayIcon active={active} />}
-                  {id === 'assistant' && <SparkleIcon active={active} />}
-                  {id === 'tasks' && <ListChecks className="size-[26px]" strokeWidth={active ? 2.2 : 1.8} />}
+                  <TabIcon id={id} />
                   <span className="text-[11px] font-semibold tracking-[0.01em]">{label}</span>
                 </button>
               </li>

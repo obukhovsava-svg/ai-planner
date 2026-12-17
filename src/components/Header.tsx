@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Settings } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
-import { haptic } from '@/lib/telegram';
+import { haptic, isInTelegram } from '@/lib/telegram';
 import { useSidePane } from '@/hooks/useWide';
 
 interface HeaderProps {
@@ -50,6 +50,7 @@ export function IconButton({ label, onClick, children }: { label: string; onClic
     <button
       type="button"
       aria-label={label}
+      data-telegram-button={isInTelegram() ? "icon" : undefined}
       onClick={onClick}
       className="grid size-9 place-items-center rounded-full bg-surface-2 text-blue transition-transform duration-300 ease-spring active:scale-90"
     >

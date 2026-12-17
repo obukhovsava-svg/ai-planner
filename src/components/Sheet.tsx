@@ -1,3 +1,4 @@
+import { isInTelegram } from '@/lib/telegram';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -226,6 +227,7 @@ export function Sheet({ open, title, onClose, children, done }: SheetProps) {
               <button
                 type="button"
                 onClick={() => onCloseRef.current()}
+                data-telegram-button={isInTelegram() ? "done" : undefined}
                 className="-mr-1 px-1 text-[17px] font-semibold text-blue transition-opacity active:opacity-50"
               >
                 Готово
@@ -234,6 +236,7 @@ export function Sheet({ open, title, onClose, children, done }: SheetProps) {
               <button
                 type="button"
                 aria-label="Закрыть"
+                data-telegram-button={isInTelegram() ? "icon" : undefined}
                 onClick={() => onCloseRef.current()}
                 className="grid size-[30px] place-items-center rounded-full bg-surface-2 text-muted transition-transform active:scale-90"
               >
