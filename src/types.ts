@@ -30,6 +30,7 @@ export interface Task {
   createdAt: number;
   completedAt?: number;
   remind?: Reminder;
+  additionalReminders?: Reminder[];
   note?: string;
   /** Last change (ms) — newer wins when syncing. */
   updatedAt?: number;
@@ -68,6 +69,7 @@ export interface CalendarEvent {
   /** Present for repeating events; `date` is the first occurrence. */
   repeat?: Repeat;
   remind?: Reminder;
+  additionalReminders?: Reminder[];
   createdAt: number;
   /** Last change (ms) — newer wins when syncing. */
   updatedAt?: number;

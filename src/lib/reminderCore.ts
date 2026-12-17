@@ -57,40 +57,53 @@ interface Opts {
 }
 
 /** All reminders that should fire in the next WINDOW_DAYS. */
-export function reminderInstances(events: CalendarEvent[], tasks: Task[], { now = Date.now(), today, tz }: Opts): ReminderInstance[] {
+export function reminderInstances(events: CalendarEvent[], tasks: Task[], { now = Date.now(), today, tz, includeAdditional = false }: Opts & { includeAdditional?: boolean }): ReminderInstance[] {
   const out: ReminderInstance[] = [];
   const to = addDays(today, WINDOW_DAYS);
 
   for (const e of events) {
-    if (!e.remind) continue;
-    const offset = e.remind.offset ?? 0;
-    // Look a bit further too: a "1 day before" reminder for an occurrence just past the window.
-    for (const d of occurrencesBetween(e, today, addDays(to, Math.ceil(offset / 1440)))) {
-      const at = localMs(d, e.start, tz) - offset * 60_000;
-      if (at < now - 60_000 || at > now + WINDOW_DAYS * 86_400_000) continue;
-      out.push({
-        rid: `e:${e.id}:${d}`,
-        at,
-        text: `⏰ ${e.title}\n${dayLabel(d)}, ${e.start}–${e.end}${offset ? `\nНачало ${offsetLabel(offset).replace('за ', 'через ')}` : ''}${e.note ? `\n📝 ${e.note}` : ''}`,
-      });
+    const reminders = [e.remind, ...(includeAdditional ? e.additionalReminders ?? [] : [])];
+    for (const [index, reminder] of reminders.entries()) {
+      if (!reminder) continue;
+      const offset = reminder.offset ?? 0;
+      // Look a bit further too: a "1 day before" reminder for an occurrence just past the window.
+      for (const d of occurrencesBetween(e, today, addDays(to, Math.ceil(offset / 1440)))) {
+        const at = localMs(d, e.start, tz) - offset * 60_000;
+        if (at < now - 60_000 || at > now + WINDOW_DAYS * 86_400_000) continue;
+        out.push({
+          rid: `e:${e.id}:${d}` + (index ? `:offset:${offset}` : ''),
+          at,
+          text: `⏰ ${e.title}\n${dayLabel(d)}, ${e.start}–${e.end}${offset ? `\nНачало ${offsetLabel(offset).replace('за ', 'через ')}` : ''}${e.note ? `\n📝 ${e.note}` : ''}`,
+        });
+      }
     }
   }
 
   for (const t of tasks) {
-    if (!t.remind || t.done) continue;
-    let at: number | undefined;
-    if (t.remind.at) {
-      const [d, time] = t.remind.at.split('T');
-      at = localMs(d, time, tz);
-    } else if (t.date) {
-      at = localMs(t.date, t.time ?? '09:00', tz) - (t.remind.offset ?? 0) * 60_000;
+    if (t.done) continue;
+    const reminders = [t.remind, ...(includeAdditional ? t.additionalReminders ?? [] : [])];
+    for (const [index, reminder] of reminders.entries()) {
+      if (!reminder) continue;
+      let at: number | undefined;
+      if (reminder.at) {
+        const [d, time] = reminder.at.split('T');
+        at = localMs(d, time, tz);
+      } else if (t.date) {
+        at = localMs(t.date, t.time ?? '09:00', tz) - (reminder.offset ?? 0) * 60_000;
+      }
+      if (at === undefined || at < now - 60_000) continue;
+      out.push({
+        rid: `t:${t.id}` + (index ? `:extra:${reminder.at ?? reminder.offset ?? 0}` : ''),
+        at,
+        text: `⏰ ${t.title}${t.date ? `\nСрок: ${dayLabel(t.date)}${t.time ? `, ${t.time}` : ''}` : ''}${t.note ? `\n📝 ${t.note}` : ''}`,
+      });
     }
-    if (at === undefined || at < now - 60_000) continue;
-    out.push({
-      rid: `t:${t.id}`,
-      at,
-      text: `⏰ ${t.title}${t.date ? `\nСрок: ${dayLabel(t.date)}${t.time ? `, ${t.time}` : ''}` : ''}${t.note ? `\n📝 ${t.note}` : ''}`,
-    });
   }
-  return out.sort((a, b) => a.at - b.at).slice(0, 300);
+  const unique = new Map<string, ReminderInstance>();
+  for (const instance of out) {
+    const item = instance.rid.split(':', 3).slice(0, instance.rid.startsWith('e:') ? 3 : 2).join(':');
+    const key = `${item}:${instance.at}`;
+    if (!unique.has(key)) unique.set(key, instance);
+  }
+  return [...unique.values()].sort((a, b) => a.at - b.at).slice(0, 300);
 }

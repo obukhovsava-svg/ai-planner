@@ -1,3 +1,4 @@
+import { AdditionalReminders } from '@/components/AdditionalReminders';
 import { useEffect, useState, type ReactNode } from 'react';
 import { TimeField } from '@/components/TimeField';
 import { DateField } from '@/components/DateField';
@@ -11,7 +12,7 @@ import { usePlannerStore } from '@/store/usePlannerStore';
 import { useUIStore } from '@/store/useUIStore';
 import { EVENT_COLORS } from '@/lib/meta';
 import { addDays, diffDays, humanDate, minutesToTime, timeToMinutes } from '@/lib/date';
-import { haptic, openExternal } from '@/lib/telegram';
+import { getInitData, haptic, isInTelegram, openExternal } from '@/lib/telegram';
 import { joinLink } from '@/lib/meetingNote';
 
 export type EventDraft = Omit<CalendarEvent, 'id' | 'createdAt'> & {
@@ -21,6 +22,23 @@ export type EventDraft = Omit<CalendarEvent, 'id' | 'createdAt'> & {
   /** …and the series' first date, so edits to the date shift the whole series. */
   seriesDate?: DateKey;
 };
+
+type FavoriteEvent = Pick<CalendarEvent, 'title' | 'start' | 'end' | 'color' | 'note' | 'remind' | 'additionalReminders'>;
+
+function favoriteKey() {
+  const params = new URLSearchParams(getInitData());
+  const user = JSON.parse(params.get('user') ?? '{}') as { id?: number };
+  return `ladivo:telegram:favorites:${user.id ?? ''}`;
+}
+
+function readFavorites(): FavoriteEvent[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(favoriteKey()) ?? '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
 
 interface EventSheetProps {
   draft: EventDraft | null;
@@ -37,6 +55,7 @@ export function EventSheet({ draft, onClose }: EventSheetProps) {
   const restoreEvent = usePlannerStore((s) => s.restoreEvent);
   const showToast = useUIStore((s) => s.showToast);
   const [form, setForm] = useState<EventDraft | null>(draft);
+  const [favorites, setFavorites] = useState(readFavorites);
   const [repeatOpen, setRepeatOpen] = useState(false);
   const [untilOpen, setUntilOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -154,7 +173,36 @@ export function EventSheet({ draft, onClose }: EventSheetProps) {
           )}
         </div>
 
+        {isInTelegram() && <section className="flex flex-col gap-2">
+          <button type="button" disabled={!form.title.trim()} className="min-h-11 rounded-full bg-surface px-4 text-blue disabled:opacity-40" onClick={() => {
+            const { start, end, color, note, remind, additionalReminders } = form;
+            if (timeToMinutes(end) <= timeToMinutes(start)) {
+              showToast('Проверь время начала и окончания');
+              return;
+            }
+            const favorite = { title: form.title.trim(), start, end, color, note, remind, additionalReminders };
+            const next = [favorite, ...favorites.filter(item => item.title !== favorite.title || item.start !== start || item.end !== end)].slice(0, 30);
+            try {
+              localStorage.setItem(favoriteKey(), JSON.stringify(next));
+              setFavorites(next);
+              showToast('Событие в избранном');
+            } catch {
+              showToast('Не удалось сохранить событие');
+            }
+          }}>☆ Сохранить в избранное</button>
+          {!form.id && favorites.length > 0 && <div className="flex flex-col gap-2">
+            <span className="px-4 text-sm text-muted">Добавить из избранного</span>
+            {favorites.map((item, index) => <button key={index} type="button" className="min-h-11 rounded-full bg-surface px-4 text-left text-fg" onClick={() => {
+              addEvent({ ...item, date: form.date });
+              haptic.notify('success');
+              onClose();
+              showToast('Событие добавлено');
+            }}>{item.title} · {item.start}–{item.end}</button>)}
+          </div>}
+        </section>}
+
         <RemindRow value={form.remind} onChange={(r) => set('remind', r)} hasDate />
+        <AdditionalReminders primary={form.remind} values={form.additionalReminders} hasDate onChange={values => set('additionalReminders', values)} />
 
         <div className="flex flex-col gap-1.5">
           <span className="px-4 text-[13px] uppercase text-muted">Цвет</span>

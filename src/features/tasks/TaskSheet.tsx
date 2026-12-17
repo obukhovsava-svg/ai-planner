@@ -1,3 +1,4 @@
+import { AdditionalReminders } from '@/components/AdditionalReminders';
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChevronRight, Trash2 } from 'lucide-react';
 import type { Category, Priority, Task } from '@/types';
@@ -96,6 +97,7 @@ export function TaskSheet({ task, onClose }: { task: Task | null; onClose(): voi
           timeMissing={Boolean(form.date && !form.time)}
           date={form.date}
         />
+        <AdditionalReminders primary={form.remind} values={form.additionalReminders} hasDate={Boolean(form.date)} onChange={values => setForm({ ...form, additionalReminders: values })} />
 
         <div className="flex flex-col gap-1.5">
           <span className="px-4 text-[13px] uppercase text-muted">Приоритет</span>

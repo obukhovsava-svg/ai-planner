@@ -1,3 +1,4 @@
+import { isInTelegram } from '@/lib/telegram';
 import { ListChecks } from 'lucide-react';
 import type { TabId } from '@/types';
 import { useUIStore } from '@/store/useUIStore';
@@ -59,12 +60,12 @@ export function TabBar() {
   const index = TABS.findIndex((t) => t.id === tab);
 
   return (
-    <nav aria-label="Основная навигация" className="tabbar pb-safe pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3">
-      <div className="pointer-events-auto relative mx-auto mb-2 max-w-md rounded-full border-[0.5px] border-[var(--glass-edge)] bg-[var(--tabbar)] p-[5px] shadow-[0_10px_40px_-10px_rgb(0_0_0/0.35),inset_0_1px_0_rgb(255_255_255/0.08)] backdrop-blur-2xl backdrop-saturate-200">
+    <nav data-telegram-nav={isInTelegram() || undefined} aria-label="Основная навигация" className="tabbar pb-safe pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3">
+      <div className="tab-glass pointer-events-auto relative mx-auto mb-2 max-w-md rounded-full border-[0.5px] border-[var(--glass-edge)] bg-[var(--tabbar)] p-[5px] shadow-[0_10px_40px_-10px_rgb(0_0_0/0.35),inset_0_1px_0_rgb(255_255_255/0.08)] backdrop-blur-2xl backdrop-saturate-200">
         {/* the gliding pill */}
         <span
           aria-hidden
-          className="absolute inset-y-[5px] left-[5px] rounded-full bg-[var(--tab-pill)] shadow-[inset_0_0.5px_0_rgb(255_255_255/0.15)] transition-transform duration-500 ease-spring"
+          className="tab-selection absolute inset-y-[5px] left-[5px] rounded-full bg-[var(--tab-pill)] shadow-[inset_0_0.5px_0_rgb(255_255_255/0.15)] transition-transform duration-500 ease-spring"
           style={{ width: 'calc((100% - 10px) / 3)', transform: `translateX(${index * 100}%)` }}
         />
         <ul className="relative grid h-[54px] grid-cols-3">
